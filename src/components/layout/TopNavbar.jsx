@@ -10,6 +10,7 @@ function getTitle(pathname) {
     '/admin/artisans':       'Artisans',
     '/admin/communities':    'Communities',
     '/admin/requests':       'Service Requests',
+    '/admin/requests/held':  'Held Fees',
     '/admin/wallets':        'Wallets',
     '/admin/fees':           'Fee Transactions',
     '/admin/xp':             'XP Management',

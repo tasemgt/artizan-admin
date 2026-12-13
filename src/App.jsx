@@ -11,10 +11,12 @@ import AdminUsers      from './pages/superadmin/AdminUsers';
 import AdminArtisans   from './pages/superadmin/AdminArtisans';
 import AdminCategories from './pages/superadmin/AdminCategories';
 import AdminSecurity   from './pages/superadmin/AdminSecurity';
+import AdminRequests   from './pages/superadmin/AdminRequests';
+import AdminWallets    from './pages/superadmin/AdminWallets';
+import AdminFees       from './pages/superadmin/AdminFees';
+import AdminSettings   from './pages/superadmin/AdminSettings';
 import {
-  AdminCommunities, AdminRequests,
-  AdminWallets, AdminFees, AdminXP, AdminStrikes,
-  AdminNotifications, AdminSettings,
+  AdminCommunities, AdminXP, AdminStrikes, AdminNotifications,
 } from './pages/superadmin/Placeholder';
 
 // Community pages
@@ -62,6 +64,7 @@ export default function App() {
             <Route path="/admin/communities"  element={<AdminCommunities />} />
             <Route path="/admin/communities/new" element={<AdminCommunities />} />
             <Route path="/admin/requests"     element={<AdminRequests />} />
+            <Route path="/admin/requests/held" element={<AdminRequests key="held" heldOnly />} />
             <Route path="/admin/wallets"      element={<AdminWallets />} />
             <Route path="/admin/fees"         element={<AdminFees />} />
             <Route path="/admin/xp"           element={<AdminXP />} />

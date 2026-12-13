@@ -2,13 +2,9 @@
 // Stub for remaining Super Admin sections - deferred for v1 (see CLAUDE.md).
 // Users/Artisans/Categories moved to their own real page files.
 export function AdminCommunities()   { return <PlaceholderPage title="Communities"          phase={9} />; }
-export function AdminRequests()      { return <PlaceholderPage title="Service Requests"     phase={9} />; }
-export function AdminWallets()       { return <PlaceholderPage title="Wallets"              phase={9} />; }
-export function AdminFees()          { return <PlaceholderPage title="Fee Transactions"     phase={9} />; }
 export function AdminXP()            { return <PlaceholderPage title="XP Management"        phase={9} />; }
 export function AdminStrikes()       { return <PlaceholderPage title="Cancellation Strikes" phase={9} />; }
 export function AdminNotifications() { return <PlaceholderPage title="Notifications"        phase={9} />; }
-export function AdminSettings()      { return <PlaceholderPage title="Platform Settings"    phase={9} />; }
 
 // Community stubs — built in Phase 8
 export function CommunityArtisans()  { return <PlaceholderPage title="Artisan Network"     phase={8} />; }

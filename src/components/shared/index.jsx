@@ -90,12 +90,81 @@ const STATUS_CLASS = {
   REJECTED:          'badge-rejected',
   SUCCESS:           'badge-completed',
   FAILED:            'badge-cancelled',
+  EXPIRED:           'badge-muted',
+  // Fee statuses
+  HELD:              'badge-pending',
+  DEDUCTED:          'badge-completed',
+  RELEASED:          'badge-muted',
+  WAIVED:            'badge-muted',
+  // Account status
+  SUSPENDED:         'badge-cancelled',
 };
 
-export function StatusBadge({ status }) {
+// Friendlier wording where the raw enum reads badly.
+const STATUS_LABEL = {
+  ARTISAN_ACCEPTED:  'Accepted',
+  ARTISAN_ARRIVED:   'Arrived',
+  ARTISAN_COMPLETED: 'Awaiting confirmation',
+  USER_COMPLETED:    'User confirmed',
+  USER_CANCELLED:    'Cancelled by user',
+  ARTISAN_CANCELLED: 'Cancelled by artisan',
+  ARTISAN_REJECTED:  'Declined',
+  DEDUCTED:          'Charged',
+};
+
+export function StatusBadge({ status, label }) {
   const cls = STATUS_CLASS[status] ?? 'badge-primary';
-  const label = status?.replace(/_/g, ' ') ?? '—';
-  return <span className={`badge ${cls}`}>{label}</span>;
+  const text = label ?? STATUS_LABEL[status] ?? status?.replace(/_/g, ' ') ?? '—';
+  return <span className={`badge ${cls}`}>{text}</span>;
+}
+
+// ── Tabs (filter pills above a list) ──────────────────────────────────
+export function Tabs({ tabs, value, onChange }) {
+  return (
+    <div className="tabs">
+      {tabs.map(t => (
+        <button
+          key={t.value}
+          type="button"
+          className={`tab${value === t.value ? ' active' : ''}`}
+          onClick={() => onChange(t.value)}
+        >
+          {t.label}
+          {t.count != null && <span className="tab-count">{t.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ── Avatar (photo or initials) ────────────────────────────────────────
+export function Avatar({ person, size = 40 }) {
+  const initials = `${person?.firstName?.[0] ?? ''}${person?.lastName?.[0] ?? ''}`.toUpperCase() || '?';
+  return person?.profileImageUrl ? (
+    <img src={person.profileImageUrl} alt="" className="avatar" style={{ width: size, height: size }} />
+  ) : (
+    <div className="avatar avatar-initials" style={{ width: size, height: size, fontSize: size * 0.38 }}>{initials}</div>
+  );
+}
+
+// ── DetailRow (label/value pair in detail modals) ─────────────────────
+export function DetailRow({ label, children }) {
+  return (
+    <div className="detail-row">
+      <div className="detail-label">{label}</div>
+      <div className="detail-value">{children ?? '—'}</div>
+    </div>
+  );
+}
+
+// ── Section heading inside a modal/card ───────────────────────────────
+export function SectionTitle({ children, action }) {
+  return (
+    <div className="section-title">
+      <span>{children}</span>
+      {action}
+    </div>
+  );
 }
 
 // ── PageHeader ────────────────────────────────────────────────────────
@@ -130,7 +199,9 @@ export function Pagination({ page, totalPages, onPageChange }) {
         ‹
       </button>
       {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
-        const p = i + 1;
+        // A window of up to 7 pages around the current one.
+        const start = Math.max(1, Math.min(page - 3, totalPages - 6));
+        const p = start + i;
         return (
           <button
             key={p}

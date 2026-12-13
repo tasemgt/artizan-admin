@@ -2,8 +2,8 @@
 // Port of FLC Sidebar — role-based nav trees for Artizan admin roles.
 // Roles: super_admin (full platform) | community_admin (community mgmt) | community_security (gate only)
 
-import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Children, useState } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
 
 function Logo() {
@@ -16,7 +16,10 @@ function Logo() {
 }
 
 function NavCollapse({ icon, label, children }) {
-  const [open, setOpen] = useState(false);
+  // Start open when the current page is one of this group's links.
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(() =>
+    Children.toArray(children).some(c => c.props?.to && pathname.startsWith(c.props.to)));
   return (
     <li>
       <button className="nav-item-link" onClick={() => setOpen(o => !o)}>
@@ -34,7 +37,7 @@ function NavCollapse({ icon, label, children }) {
 function SubLink({ to, label }) {
   return (
     <li>
-      <NavLink to={to} className={({ isActive }) => `nav-sub-item${isActive ? ' active' : ''}`}>
+      <NavLink to={to} end className={({ isActive }) => `nav-sub-item${isActive ? ' active' : ''}`}>
         {label}
       </NavLink>
     </li>
@@ -68,7 +71,10 @@ function SuperAdminNav() {
         <SubLink to="/admin/communities"   label="All Communities" />
         <SubLink to="/admin/communities/new" label="Add Community" />
       </NavCollapse>
-      <NavItem to="/admin/requests"        icon="receipt_long"   label="Service Requests" />
+      <NavCollapse icon="receipt_long"     label="Service Requests">
+        <SubLink to="/admin/requests"      label="All Requests" />
+        <SubLink to="/admin/requests/held" label="Held Fees" />
+      </NavCollapse>
       <NavCollapse icon="account_balance_wallet" label="Wallets & Fees">
         <SubLink to="/admin/wallets"       label="All Wallets" />
         <SubLink to="/admin/fees"          label="Fee Transactions" />
