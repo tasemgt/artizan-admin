@@ -18,7 +18,8 @@
   --color-primary-faded: #EDE7F6;
 
   /* Sidebar */
-  --sidebar-bg:    #3A1A6E;
+  /* Same dark grey as the app's success flash messages. */
+  --sidebar-bg:    #3b3b3b;
   --sidebar-width: 260px;
 
   /* Semantic */
@@ -68,6 +69,10 @@ body {
   padding: 15px 20px;
   border-bottom: 1px solid rgba(255,255,255,.1);
   display: flex; align-items: center; text-decoration: none;
+}
+.sidebar-logo-img {
+  width: 40px; height: 40px; border-radius: 10px;
+  object-fit: cover; flex-shrink: 0;
 }
 .sidebar-logo-text {
   color: #fff; font-size: 18px; font-weight: 500;

@@ -5,11 +5,12 @@
 import { Children, useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
+import logoUrl from '../../assets/artizan-logo.png';
 
 function Logo() {
   return (
     <NavLink to="/" className="sidebar-logo">
-      <span style={{ fontSize: 24, color: '#fff' }}>🔧</span>
+      <img src={logoUrl} alt="Artizan" className="sidebar-logo-img" />
       <span className="sidebar-logo-text">Artizan</span>
     </NavLink>
   );
