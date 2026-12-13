@@ -175,7 +175,9 @@ export default function RequestDetailModal({ requestId, onClose, onOpenPerson })
           </div>
 
           <div className="detail-grid" style={{ marginTop: 8 }}>
-            <DetailRow label="Mode">{r.requestType === 'COMMUNITY' ? `Community${r.communityNameFreeText ? ` — ${r.communityNameFreeText}` : ''}` : 'Independent'}</DetailRow>
+            <DetailRow label="Mode">{r.requestType === 'COMMUNITY'
+              ? `Community${r.community ? ` — ${r.community.name}` : r.communityNameFreeText ? ` — ${r.communityNameFreeText} (not listed)` : ''}`
+              : 'Independent'}</DetailRow>
             <DetailRow label="Address">{r.requestAddress}</DetailRow>
           </div>
 

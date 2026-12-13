@@ -15,8 +15,9 @@ import AdminRequests   from './pages/superadmin/AdminRequests';
 import AdminWallets    from './pages/superadmin/AdminWallets';
 import AdminFees       from './pages/superadmin/AdminFees';
 import AdminSettings   from './pages/superadmin/AdminSettings';
+import AdminCommunities from './pages/superadmin/AdminCommunities';
 import {
-  AdminCommunities, AdminXP, AdminStrikes, AdminNotifications,
+  AdminXP, AdminStrikes, AdminNotifications,
 } from './pages/superadmin/Placeholder';
 
 // Community pages

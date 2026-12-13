@@ -1,7 +1,6 @@
 // src/pages/superadmin/Placeholder.jsx
 // Stub for remaining Super Admin sections - deferred for v1 (see CLAUDE.md).
 // Users/Artisans/Categories moved to their own real page files.
-export function AdminCommunities()   { return <PlaceholderPage title="Communities"          phase={9} />; }
 export function AdminXP()            { return <PlaceholderPage title="XP Management"        phase={9} />; }
 export function AdminStrikes()       { return <PlaceholderPage title="Cancellation Strikes" phase={9} />; }
 export function AdminNotifications() { return <PlaceholderPage title="Notifications"        phase={9} />; }

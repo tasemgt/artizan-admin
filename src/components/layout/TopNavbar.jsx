@@ -9,6 +9,7 @@ function getTitle(pathname) {
     '/admin/users':          'Users',
     '/admin/artisans':       'Artisans',
     '/admin/communities':    'Communities',
+    '/admin/communities/new': 'Communities',
     '/admin/requests':       'Service Requests',
     '/admin/requests/held':  'Held Fees',
     '/admin/wallets':        'Wallets',

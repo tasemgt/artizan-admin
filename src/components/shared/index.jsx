@@ -86,6 +86,7 @@ const STATUS_CLASS = {
   ARTISAN_CANCELLED: 'badge-cancelled',
   ARTISAN_REJECTED:  'badge-cancelled',
   ACTIVE:            'badge-approved',
+  INACTIVE:          'badge-cancelled',
   APPROVED:          'badge-approved',
   REJECTED:          'badge-rejected',
   SUCCESS:           'badge-completed',
