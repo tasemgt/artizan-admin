@@ -21,11 +21,16 @@ function Timeline({ r }) {
     r.arrivedAt && { label: 'Artisan arrived', at: r.arrivedAt },
     r.completedAt && { label: 'Completed', at: r.completedAt },
     CANCELLED.includes(r.status) && {
-      label: r.status === 'ARTISAN_REJECTED' ? 'Declined by artisan' : `Cancelled by ${r.cancelledBy === 'ARTISAN' ? 'artisan' : 'user'}`,
+      label: r.cancelledBy === 'ADMIN'
+        ? `${r.status === 'ARTISAN_REJECTED' ? 'Declined' : 'Cancelled'} by Artizan support`
+        : r.status === 'ARTISAN_REJECTED' ? 'Declined by artisan' : `Cancelled by ${r.cancelledBy === 'ARTISAN' ? 'artisan' : 'user'}`,
       at: r.updatedAt, bad: true,
       extra: r.cancellationReason ? `“${r.cancellationReason}”` : null,
     },
-    r.status === 'EXPIRED' && { label: 'Expired — artisan never responded', at: r.updatedAt, bad: true },
+    r.status === 'EXPIRED' && {
+      label: r.cancelledBy === 'ADMIN' ? 'Expired (set by Artizan support)' : 'Expired — artisan never responded',
+      at: r.updatedAt, bad: true,
+    },
   ].filter(Boolean);
   return (
     <ul className="timeline">
@@ -129,6 +134,78 @@ function SettleForm({ requestId, party, amount, actions, inProgress, onDone }) {
   );
 }
 
+// Labels for the statuses an admin can set (the API sends settableStatuses).
+const SETTABLE_LABEL = {
+  PENDING:           'Waiting for the artisan',
+  ARTISAN_ACCEPTED:  'Accepted — artisan on the way',
+  ARTISAN_ARRIVED:   'Arrived — work in progress',
+  ARTISAN_COMPLETED: 'Artisan finished — awaiting confirmation',
+  COMPLETED:         'Completed',
+  USER_CANCELLED:    'Cancelled (user side)',
+  ARTISAN_CANCELLED: 'Cancelled (artisan side)',
+  ARTISAN_REJECTED:  'Declined',
+  EXPIRED:           'Expired',
+};
+
+function StatusChangeForm({ r }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState('');
+  const [note, setNote] = useState('');
+  const mutation = useMutation({
+    mutationFn: () => axiosClient.patch(`/admin/service-requests/${r.id}/status`, { status, note: note.trim() }),
+    onSuccess: () => {
+      setOpen(false); setStatus(''); setNote('');
+      queryClient.invalidateQueries({ queryKey: ['admin-request', r.id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+    },
+  });
+  const options = r.settableStatuses ?? [];
+  if (!options.length) return null;
+
+  if (!open) {
+    return (
+      <button className="btn btn-sm btn-outline" onClick={() => setOpen(true)}>
+        <span className="material-icons" style={{ fontSize: 16 }}>edit</span> Change status
+      </button>
+    );
+  }
+  return (
+    <div className="fee-card" style={{ marginTop: 12 }}>
+      <div className="detail-label" style={{ marginTop: 0 }}>Set a new status</div>
+      <select className="form-control" value={status} onChange={e => setStatus(e.target.value)} style={{ marginBottom: 10 }}>
+        <option value="">Choose a status…</option>
+        {options.map(st => <option key={st} value={st}>{SETTABLE_LABEL[st] ?? st}</option>)}
+      </select>
+      {status && (
+        <div className="alert alert-warning" style={{ marginBottom: 8, fontSize: 13 }}>
+          Both the user and the artisan are notified, and their apps follow the new status.
+          {' '}No money moves: settle the fees below separately if needed.
+        </div>
+      )}
+      <textarea
+        className="textarea"
+        placeholder="Note (required) — why you're changing it. Both people see this."
+        value={note}
+        onChange={e => setNote(e.target.value)}
+        maxLength={500}
+      />
+      {mutation.isError && <div className="alert alert-danger" style={{ marginTop: 8 }}>{apiError(mutation.error)}</div>}
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
+        <button className="btn btn-sm btn-ghost" onClick={() => { setOpen(false); mutation.reset(); }} disabled={mutation.isPending}>Cancel</button>
+        <button
+          className="btn btn-sm btn-primary"
+          disabled={!status || note.trim().length < 3 || mutation.isPending}
+          onClick={() => mutation.mutate()}
+        >
+          {mutation.isPending ? 'Saving…' : 'Set status'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function FeeCard({ r, party }) {
   const isUser = party === 'USER';
   const amount = isUser ? r.platformFeeUser : r.platformFeeArtisan;
@@ -201,6 +278,9 @@ export default function RequestDetailModal({ requestId, onClose, onOpenPerson })
             </div>
             <StatusBadge status={r.status} />
           </div>
+          <div style={{ marginTop: 10 }}>
+            <StatusChangeForm r={r} />
+          </div>
 
           <div className="detail-grid" style={{ marginTop: 16, rowGap: 14 }}>
             <Person label="User" person={r.user} onOpen={onOpenPerson && r.user ? () => onOpenPerson('user', r.user.id) : null} />
@@ -231,6 +311,19 @@ export default function RequestDetailModal({ requestId, onClose, onOpenPerson })
               ) : <div className="muted" style={{ fontSize: 13 }}>Not rated.</div>}
             </div>
           </div>
+
+          {r.statusChanges?.length > 0 && (
+            <>
+              <SectionTitle>Status changed by admin</SectionTitle>
+              {r.statusChanges.map(c => (
+                <div key={c.id} className="alert alert-info" style={{ marginBottom: 8, fontSize: 13 }}>
+                  <strong>{SETTABLE_LABEL[c.fromStatus] ?? c.fromStatus} → {SETTABLE_LABEL[c.toStatus] ?? c.toStatus}</strong>
+                  {' '}by {c.adminName} · {formatDateTime(c.createdAt)}
+                  <div style={{ marginTop: 4, color: '#3c4858' }}>“{c.note}”</div>
+                </div>
+              ))}
+            </>
+          )}
 
           <SectionTitle>Fees</SectionTitle>
           <div className="detail-grid" style={{ gap: 12 }}>
