@@ -4,6 +4,8 @@
 
 import { Children, useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import axiosClient from '../../api/axiosClient';
 import useAuthStore from '../../store/authStore';
 import logoUrl from '../../assets/artizan-logo.png';
 
@@ -114,6 +116,16 @@ export default function Sidebar() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
+  // Community staff: the estate's name under theirs. Login stores it; older
+  // sessions (from before it did) look it up.
+  const staff = user?.role === 'community_admin' || user?.role === 'community_security';
+  const { data: mine } = useQuery({
+    queryKey: ['community-mine'],
+    queryFn: async () => (await axiosClient.get('/communities/mine')).data.data,
+    enabled: staff && !user?.community?.name,
+    staleTime: 5 * 60 * 1000,
+  });
+  const communityName = user?.community?.name ?? mine?.community?.name;
 
   if (!user) return null;
 
@@ -136,6 +148,9 @@ export default function Sidebar() {
         <div className="sidebar-user-avatar">{initials}</div>
         <div>
           <div className="sidebar-user-name">{user.name ?? user.email}</div>
+          {staff && communityName && (
+            <div className="sidebar-user-community" title={communityName}>{communityName}</div>
+          )}
           <div className="sidebar-user-role">{user.role?.replace('_', ' ')}</div>
         </div>
       </div>

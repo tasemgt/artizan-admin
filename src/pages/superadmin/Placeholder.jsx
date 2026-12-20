@@ -9,7 +9,6 @@ export function AdminNotifications() { return <PlaceholderPage title="Notificati
 export function CommunityArtisans()  { return <PlaceholderPage title="Artisan Network"     phase={8} />; }
 export function CommunityJobs()      { return <PlaceholderPage title="Job Activity"         phase={8} />; }
 export function CommunityPoints()    { return <PlaceholderPage title="Points Ledger"        phase={8} />; }
-export function CommunityProfile()   { return <PlaceholderPage title="Community Profile"    phase={8} />; }
 
 function PlaceholderPage({ title, phase }) {
   return (
