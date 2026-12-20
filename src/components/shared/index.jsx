@@ -96,6 +96,7 @@ const STATUS_CLASS = {
   HELD:              'badge-pending',
   DEDUCTED:          'badge-completed',
   RELEASED:          'badge-muted',
+  REFUNDED:          'badge-muted',
   WAIVED:            'badge-muted',
   // Account status
   SUSPENDED:         'badge-cancelled',
@@ -111,6 +112,7 @@ const STATUS_LABEL = {
   ARTISAN_CANCELLED: 'Cancelled by artisan',
   ARTISAN_REJECTED:  'Declined',
   DEDUCTED:          'Charged',
+  REFUNDED:          'Refunded',
 };
 
 export function StatusBadge({ status, label }) {

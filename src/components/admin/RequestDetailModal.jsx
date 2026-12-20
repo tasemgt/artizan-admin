@@ -1,6 +1,6 @@
 // src/components/admin/RequestDetailModal.jsx
-// Everything about one service request: people, timeline, both fees (with
-// Release / Charge for a hold stuck after a cancellation), the settlement
+// Everything about one service request: people, timeline, both fees (an
+// admin can release, charge or refund either fee at any stage), the settlement
 // history, rating, chat transcript and wallet entries.
 // GET /admin/service-requests/:id, POST /admin/service-requests/:id/settle-fee.
 
@@ -9,6 +9,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../../api/axiosClient';
 import { Modal, Spinner, StatusBadge, Avatar, DetailRow, SectionTitle } from '../shared';
 import { formatNaira, formatDateTime, personName, apiError, TX_TYPE_LABEL } from '../../utils/format';
+
+const SETTLED_LABEL = { RELEASE: 'Released', CAPTURE: 'Charged', REFUND: 'Refunded', CHARGE: 'Charged' };
 
 const CANCELLED = ['USER_CANCELLED', 'ARTISAN_CANCELLED', 'ARTISAN_REJECTED'];
 
@@ -38,13 +40,43 @@ function Timeline({ r }) {
   );
 }
 
-function SettleForm({ requestId, party, amount, onDone }) {
+// One entry per admin fee action (see feeActionsFor in the API's admin.ts).
+const FEE_ACTIONS = {
+  RELEASE: {
+    label: 'Release hold', icon: 'undo', btn: 'btn-outline', confirmBtn: 'btn-primary', alert: 'alert-info',
+    explain: (amt, who) => `The ${amt} hold is lifted and goes back to ${who}'s available balance. Nothing is charged.`,
+  },
+  CAPTURE: {
+    label: 'Charge hold', icon: 'payments', btn: 'btn-danger', confirmBtn: 'btn-danger', alert: 'alert-warning',
+    explain: (amt, who) => `The ${amt} hold is deducted from ${who}'s wallet as platform revenue.`,
+  },
+  REFUND: {
+    label: 'Refund', icon: 'currency_exchange', btn: 'btn-outline', confirmBtn: 'btn-primary', alert: 'alert-info',
+    explain: (amt, who) => `${amt} is credited back to ${who}'s wallet, reversing the charge.`,
+  },
+  CHARGE: {
+    label: 'Charge', icon: 'payments', btn: 'btn-danger', confirmBtn: 'btn-danger', alert: 'alert-warning',
+    explain: (amt, who) => `${amt} is taken from ${who}'s available balance as platform revenue. It fails if they don't have that much available.`,
+  },
+};
+
+const IN_PROGRESS = ['PENDING', 'ARTISAN_ACCEPTED', 'ARTISAN_ARRIVED', 'ARTISAN_COMPLETED', 'USER_COMPLETED'];
+
+// Older API (before feeActions): only a HELD fee on an ended request.
+function actionsFor(r, party, status) {
+  if (r.feeActions) return r.feeActions[party] ?? [];
+  return status === 'HELD' && r.canSettle ? ['RELEASE', 'CAPTURE'] : [];
+}
+
+function SettleForm({ requestId, party, amount, actions, inProgress, onDone }) {
   const queryClient = useQueryClient();
   const [action, setAction] = useState(null);
   const [note, setNote] = useState('');
   const mutation = useMutation({
     mutationFn: () => axiosClient.post(`/admin/service-requests/${requestId}/settle-fee`, { party, action, note: note.trim() }),
     onSuccess: () => {
+      setAction(null);
+      setNote('');
       queryClient.invalidateQueries({ queryKey: ['admin-request', requestId] });
       queryClient.invalidateQueries({ queryKey: ['admin-requests'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
@@ -56,24 +88,23 @@ function SettleForm({ requestId, party, amount, onDone }) {
 
   if (!action) {
     return (
-      <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-        <button className="btn btn-sm btn-outline" onClick={() => setAction('RELEASE')}>
-          <span className="material-icons" style={{ fontSize: 16 }}>undo</span> Release (refund)
-        </button>
-        <button className="btn btn-sm btn-danger" onClick={() => setAction('CAPTURE')}>
-          <span className="material-icons" style={{ fontSize: 16 }}>payments</span> Charge
-        </button>
+      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+        {actions.map(a => (
+          <button key={a} className={`btn btn-sm ${FEE_ACTIONS[a].btn}`} onClick={() => setAction(a)}>
+            <span className="material-icons" style={{ fontSize: 16 }}>{FEE_ACTIONS[a].icon}</span> {FEE_ACTIONS[a].label}
+          </button>
+        ))}
       </div>
     );
   }
+  const cfg = FEE_ACTIONS[action];
   const who = party === 'USER' ? 'the user' : 'the artisan';
   return (
     <div style={{ marginTop: 10 }}>
-      <div className={`alert ${action === 'RELEASE' ? 'alert-info' : 'alert-warning'}`} style={{ marginBottom: 8, fontSize: 13 }}>
-        {action === 'RELEASE'
-          ? `${formatNaira(amount)} goes back to ${who}'s available balance.`
-          : `${formatNaira(amount)} is deducted from ${who}'s wallet as platform revenue.`}
-        {' '}They'll get a notification. This can't be undone.
+      <div className={`alert ${cfg.alert}`} style={{ marginBottom: 8, fontSize: 13 }}>
+        {cfg.explain(formatNaira(amount), who)}
+        {inProgress && ' The request is still in progress: this decision stands, and finishing or cancelling the request won\'t change this fee afterwards.'}
+        {' '}They'll get a notification.
       </div>
       <textarea
         className="textarea"
@@ -87,11 +118,11 @@ function SettleForm({ requestId, party, amount, onDone }) {
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
         <button className="btn btn-sm btn-ghost" onClick={() => { setAction(null); mutation.reset(); }} disabled={mutation.isPending}>Back</button>
         <button
-          className={`btn btn-sm ${action === 'RELEASE' ? 'btn-primary' : 'btn-danger'}`}
+          className={`btn btn-sm ${cfg.confirmBtn}`}
           disabled={note.trim().length < 3 || mutation.isPending}
           onClick={() => mutation.mutate()}
         >
-          {mutation.isPending ? 'Saving…' : action === 'RELEASE' ? `Release ${formatNaira(amount)}` : `Charge ${formatNaira(amount)}`}
+          {mutation.isPending ? 'Saving…' : `${cfg.label} ${formatNaira(amount)}`}
         </button>
       </div>
     </div>
@@ -104,7 +135,9 @@ function FeeCard({ r, party }) {
   const status = isUser ? r.feeStatus : r.artisanFeeStatus;
   const heldAt = isUser ? r.feeHeldAt : r.artisanFeeHeldAt;
   const deductedAt = isUser ? r.feeDeductedAt : r.artisanFeeDeductedAt;
-  const stuck = status === 'HELD' && r.canSettle;
+  const actions = actionsFor(r, party, status);
+  const inProgress = IN_PROGRESS.includes(r.status);
+  const stuck = status === 'HELD' && !inProgress && r.status !== 'COMPLETED';
   return (
     <div className="fee-card" style={stuck ? { borderColor: '#ffb74d', background: '#fffaf2' } : undefined}>
       <div className="fee-card-head">
@@ -115,15 +148,15 @@ function FeeCard({ r, party }) {
       <div style={{ fontSize: 12, color: '#999', marginTop: 4 }}>
         {heldAt && <>Held {formatDateTime(heldAt)}<br /></>}
         {deductedAt && <>Charged {formatDateTime(deductedAt)}</>}
-        {!heldAt && !deductedAt && (isUser ? 'Held when the artisan arrives.' : 'Held when the artisan accepts.')}
+        {!heldAt && !deductedAt && status === 'PENDING' && (isUser ? 'Held when the artisan arrives.' : 'Held when the artisan accepts.')}
       </div>
       {stuck && (
-        <>
-          <div style={{ fontSize: 12, color: '#e65100', marginTop: 8 }}>
-            Still held after the request ended — decide what happens to it.
-          </div>
-          <SettleForm requestId={r.id} party={party} amount={amount} />
-        </>
+        <div style={{ fontSize: 12, color: '#e65100', marginTop: 8 }}>
+          Still held after the request ended — decide what happens to it.
+        </div>
+      )}
+      {actions.length > 0 && (
+        <SettleForm requestId={r.id} party={party} amount={amount} actions={actions} inProgress={inProgress} />
       )}
     </div>
   );
@@ -210,7 +243,7 @@ export default function RequestDetailModal({ requestId, onClose, onOpenPerson })
               <SectionTitle>Settled by admin</SectionTitle>
               {r.settlements.map(s => (
                 <div key={s.id} className="alert alert-info" style={{ marginBottom: 8, fontSize: 13 }}>
-                  <strong>{s.action === 'RELEASE' ? 'Released' : 'Charged'} {formatNaira(s.amount)}</strong>
+                  <strong>{SETTLED_LABEL[s.action] ?? s.action} {formatNaira(s.amount)}</strong>
                   {' '}({s.party === 'USER' ? "user's fee" : "artisan's fee"}) by {s.adminName} · {formatDateTime(s.createdAt)}
                   <div style={{ marginTop: 4, color: '#3c4858' }}>“{s.note}”</div>
                 </div>

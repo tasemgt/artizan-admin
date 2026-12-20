@@ -259,7 +259,7 @@ export default function AdminCommunities() {
           <form className="filter-bar" onSubmit={e => { e.preventDefault(); setPage(1); setSearch(searchInput.trim()); }}>
             <input className="form-control" type="text" placeholder="Search by name or address…"
               value={searchInput} onChange={e => setSearchInput(e.target.value)} />
-            <select className="form-control" style={{ maxWidth: 200 }} value={type} onChange={e => { setType(e.target.value); setPage(1); }}>
+            <select className="form-control" value={type} onChange={e => { setType(e.target.value); setPage(1); }}>
               <option value="">All types</option>
               {COMMUNITY_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
