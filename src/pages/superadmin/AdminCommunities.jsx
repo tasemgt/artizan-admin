@@ -10,7 +10,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../../api/axiosClient';
 import {
-  PageHeader, Spinner, EmptyState, Pagination, StatusBadge, Tabs, Modal, DetailRow, SectionTitle,
+  PageHeader, Spinner, EmptyState, Pagination, StatusBadge, Tabs, Modal, DetailRow, SectionTitle, PasswordInput,
 } from '../../components/shared';
 import useDetailModals from '../../components/admin/useDetailModals';
 import { apiError, formatDate, formatDateTime, personName } from '../../utils/format';
@@ -144,6 +144,133 @@ function CommunityFormModal({ initial, onClose, onSaved }) {
 }
 
 // ── Detail ────────────────────────────────────────────────────────────
+// ── Dashboard accounts for one community ─────────────────────────────
+// Community admins and gate security log in to this dashboard with these
+// (they land on Gate Verify). Super admins add them, reset passwords,
+// change roles and deactivate them here.
+const ROLE_LABEL = { ADMIN: 'Community admin', SECURITY: 'Security' };
+const EMPTY_ACCOUNT = { name: '', email: '', role: 'SECURITY', password: '' };
+
+function CommunityAccounts({ communityId }) {
+  const queryClient = useQueryClient();
+  const key = ['admin-community-accounts', communityId];
+  const { data: accounts, isLoading, isError } = useQuery({
+    queryKey: key,
+    queryFn: async () => (await axiosClient.get(`/admin/communities/${communityId}/accounts`)).data.data,
+  });
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState(EMPTY_ACCOUNT);
+  const [resetFor, setResetFor] = useState(null); // account id
+  const [newPassword, setNewPassword] = useState('');
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+  const refresh = () => queryClient.invalidateQueries({ queryKey: key });
+
+  const create = useMutation({
+    mutationFn: () => axiosClient.post(`/admin/communities/${communityId}/accounts`, { ...form, email: form.email.trim(), name: form.name.trim() }),
+    onSuccess: () => { setAdding(false); setForm(EMPTY_ACCOUNT); refresh(); },
+  });
+  const update = useMutation({
+    mutationFn: ({ id, body }) => axiosClient.patch(`/admin/communities/accounts/${id}`, body),
+    onSuccess: () => { setResetFor(null); setNewPassword(''); refresh(); },
+  });
+
+  return (
+    <>
+      <SectionTitle>Dashboard accounts</SectionTitle>
+      <p className="muted" style={{ fontSize: 12, margin: '-4px 0 10px' }}>
+        People who log in to this dashboard for this community. Security staff use Gate Verify to check artisans' access codes.
+      </p>
+      {isLoading ? <Spinner /> : isError ? <EmptyState icon="error_outline" message="Could not load accounts." /> : (
+        accounts.length === 0 && !adding ? (
+          <EmptyState icon="badge" message="No accounts yet." />
+        ) : accounts.length > 0 && (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                {accounts.map(a => (
+                  <tr key={a.id}>
+                    <td>{a.name}</td>
+                    <td>{a.email}</td>
+                    <td>
+                      <select className="form-control" style={{ padding: '2px 0', fontSize: 13 }} value={a.role}
+                        disabled={update.isPending}
+                        onChange={e => update.mutate({ id: a.id, body: { role: e.target.value } })}>
+                        <option value="SECURITY">Security</option>
+                        <option value="ADMIN">Community admin</option>
+                      </select>
+                    </td>
+                    <td><StatusBadge status={a.isActive ? 'ACTIVE' : 'INACTIVE'} label={a.isActive ? 'Active' : 'Inactive'} /></td>
+                    <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                      <button className="btn btn-sm btn-ghost" title="Reset password" onClick={() => { setResetFor(a.id); setNewPassword(''); update.reset(); }}>
+                        <span className="material-icons" style={{ fontSize: 16 }}>key</span>
+                      </button>
+                      <button className="btn btn-sm btn-ghost" title={a.isActive ? 'Deactivate' : 'Reactivate'} disabled={update.isPending}
+                        onClick={() => update.mutate({ id: a.id, body: { isActive: !a.isActive } })}>
+                        <span className="material-icons" style={{ fontSize: 16, color: a.isActive ? '#c62828' : '#2e7d32' }}>
+                          {a.isActive ? 'block' : 'check_circle'}
+                        </span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      )}
+
+      {resetFor && (
+        <div className="fee-card" style={{ marginTop: 10 }}>
+          <div className="detail-label" style={{ marginTop: 0 }}>
+            New password for {accounts?.find(a => a.id === resetFor)?.name}
+          </div>
+          <PasswordInput value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" autoFocus />
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
+            <button className="btn btn-sm btn-ghost" onClick={() => setResetFor(null)}>Cancel</button>
+            <button className="btn btn-sm btn-primary" disabled={newPassword.length < 8 || update.isPending}
+              onClick={() => update.mutate({ id: resetFor, body: { password: newPassword } })}>
+              {update.isPending ? 'Saving…' : 'Set password'}
+            </button>
+          </div>
+        </div>
+      )}
+      {update.isError && <div className="alert alert-danger" style={{ marginTop: 8 }}>{apiError(update.error)}</div>}
+
+      {adding ? (
+        <div className="fee-card" style={{ marginTop: 10 }}>
+          <div className="detail-label" style={{ marginTop: 0 }}>New account</div>
+          <div className="form-group"><input className="form-control" placeholder="Full name" value={form.name} onChange={set('name')} autoFocus /></div>
+          <div className="form-group"><input className="form-control" type="email" placeholder="Email (they log in with this)" value={form.email} onChange={set('email')} /></div>
+          <div className="form-group">
+            <select className="form-control" value={form.role} onChange={set('role')}>
+              <option value="SECURITY">Security (Gate Verify only)</option>
+              <option value="ADMIN">Community admin</option>
+            </select>
+          </div>
+          <div className="form-group" style={{ marginBottom: 8 }}>
+            <PasswordInput value={form.password} onChange={set('password')} placeholder="Password (at least 8 characters)" />
+          </div>
+          <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>Share the email and password with them yourself; no email is sent.</p>
+          {create.isError && <div className="alert alert-danger" style={{ marginBottom: 8 }}>{apiError(create.error)}</div>}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <button className="btn btn-sm btn-ghost" onClick={() => { setAdding(false); create.reset(); }}>Cancel</button>
+            <button className="btn btn-sm btn-primary"
+              disabled={!form.name.trim() || !form.email.trim() || form.password.length < 8 || create.isPending}
+              onClick={() => create.mutate()}>
+              {create.isPending ? 'Adding…' : 'Add account'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button className="btn btn-sm btn-outline" style={{ marginTop: 10 }} onClick={() => setAdding(true)}>
+          <span className="material-icons" style={{ fontSize: 16 }}>person_add</span> Add account
+        </button>
+      )}
+    </>
+  );
+}
+
 function CommunityDetailModal({ id, onClose, onEdit, onOpenRequest, onOpenPerson }) {
   const { data: c, isLoading, isError } = useQuery({
     queryKey: ['admin-community', id],
@@ -163,6 +290,8 @@ function CommunityDetailModal({ id, onClose, onEdit, onOpenRequest, onOpenPerson
           <DetailRow label="Requests">
             {c.stats.requests} total · {c.stats.inProgress} in progress · {c.stats.completed} completed
           </DetailRow>
+
+          <CommunityAccounts communityId={c.id} />
 
           <SectionTitle>Recent requests</SectionTitle>
           {c.recentRequests.length === 0 ? (

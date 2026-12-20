@@ -190,7 +190,7 @@ export default function GateVerify() {
             {/* Booking context */}
             <div style={{ marginTop: 14, padding: '10px 14px', background: 'rgba(255,255,255,0.6)', borderRadius: 6 }}>
               <div style={{ fontSize: 13, color: '#555' }}>
-                <strong>{result.data.user?.firstName}</strong> has booked a{' '}
+                <strong>{result.data.user?.firstName} {result.data.user?.lastName}</strong> has booked a{' '}
                 <strong>{result.data.request?.category?.name}</strong> service
               </div>
               <div style={{ fontSize: 12, color: '#999', marginTop: 4 }}>
@@ -198,6 +198,16 @@ export default function GateVerify() {
                   ? new Date(result.data.request.createdAt).toLocaleString()
                   : '—'}
               </div>
+              {result.data.request?.requestAddress && (
+                <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>
+                  Address: {result.data.request.requestAddress}
+                </div>
+              )}
+              {result.data.accessCodeExpiresAt && (
+                <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>
+                  Code valid until {new Date(result.data.accessCodeExpiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </div>
+              )}
               {result.data.accessCodeUsedAt && (
                 <div style={{ fontSize: 12, color: '#e65100', marginTop: 4 }}>
                   ⚠ Code was previously used at {new Date(result.data.accessCodeUsedAt).toLocaleString()}

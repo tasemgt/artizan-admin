@@ -7,6 +7,8 @@ import axiosClient from '../api/axiosClient';
 
 const STORAGE_TOKEN = 'artizan_admin_token';
 const STORAGE_USER  = 'artizan_admin_user';
+// Long-lived (30 days); axiosClient uses it to renew the 15-minute token.
+export const STORAGE_REFRESH = 'artizan_admin_refresh_token';
 
 const useAuthStore = create((set) => ({
   user:  JSON.parse(localStorage.getItem(STORAGE_USER) ?? 'null'),
@@ -24,8 +26,9 @@ const useAuthStore = create((set) => ({
       } catch {
         res = await axiosClient.post('/auth/community/login', { email, password });
       }
-      const { token, user } = res.data.data;
+      const { token, refreshToken, user } = res.data.data;
       localStorage.setItem(STORAGE_TOKEN, token);
+      if (refreshToken) localStorage.setItem(STORAGE_REFRESH, refreshToken);
       localStorage.setItem(STORAGE_USER, JSON.stringify(user));
       axiosClient.defaults.headers.common.Authorization = `Bearer ${token}`;
       set({ user, token, loading: false });
@@ -39,6 +42,7 @@ const useAuthStore = create((set) => ({
 
   logout: () => {
     localStorage.removeItem(STORAGE_TOKEN);
+    localStorage.removeItem(STORAGE_REFRESH);
     localStorage.removeItem(STORAGE_USER);
     delete axiosClient.defaults.headers.common.Authorization;
     set({ user: null, token: null });
