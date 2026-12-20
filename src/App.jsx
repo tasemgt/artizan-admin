@@ -23,8 +23,9 @@ import {
 // Community pages
 import GateVerify from './pages/community/GateVerify';
 import CommunityProfile from './pages/community/CommunityProfile';
+import CommunityArtisans from './pages/community/CommunityArtisans';
 import {
-  CommunityArtisans, CommunityJobs, CommunityPoints,
+  CommunityJobs, CommunityPoints,
 } from './pages/superadmin/Placeholder';
 
 import useAuthStore from './store/authStore';

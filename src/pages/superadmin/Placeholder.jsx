@@ -6,7 +6,6 @@ export function AdminStrikes()       { return <PlaceholderPage title="Cancellati
 export function AdminNotifications() { return <PlaceholderPage title="Notifications"        phase={9} />; }
 
 // Community stubs — built in Phase 8
-export function CommunityArtisans()  { return <PlaceholderPage title="Artisan Network"     phase={8} />; }
 export function CommunityJobs()      { return <PlaceholderPage title="Job Activity"         phase={8} />; }
 export function CommunityPoints()    { return <PlaceholderPage title="Points Ledger"        phase={8} />; }
 
